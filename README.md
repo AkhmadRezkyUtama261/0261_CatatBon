@@ -5,10 +5,10 @@ CatatBon merupakan aplikasi manajemen hutang dan piutang pribadi yang membantu p
 
 | Week | Update Progress |
 | :--- | :--- |
-| **Week 9** | |
-| **Week 10** | |
-| **Week 11** | |
-| **Week 12** | |
+| **Week 9** | Bikin github 0261_CatatBon|
+| **Week 10** | First commit dan kelola DB|
+| **Week 11** | Bikin SRS dan revisi |
+| **Week 12** | Buat database di Postgres |
 | **Week 13** | |
 | **Week 14** | |
 | **Week 15** | |
