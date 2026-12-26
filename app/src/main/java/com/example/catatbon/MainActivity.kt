@@ -1,4 +1,4 @@
-﻿package com.example.catatbon
+package com.example.catatbon
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity

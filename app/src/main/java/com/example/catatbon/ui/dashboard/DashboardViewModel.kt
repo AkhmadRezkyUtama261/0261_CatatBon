@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.dashboard
+package com.example.catatbon.ui.dashboard
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

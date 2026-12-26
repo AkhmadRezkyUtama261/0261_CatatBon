@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.auth
+package com.example.catatbon.ui.auth
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

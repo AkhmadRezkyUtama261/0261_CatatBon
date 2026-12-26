@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.model
+package com.example.catatbon.data.model
 
 data class ApiResponse<T>(
     val success: Boolean,

@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.remote
+package com.example.catatbon.data.remote
 
 import com.example.catatbon.data.model.AdminCreateUserRequest
 import com.example.catatbon.data.model.ApiResponse

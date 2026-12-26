@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.admin
+package com.example.catatbon.ui.admin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

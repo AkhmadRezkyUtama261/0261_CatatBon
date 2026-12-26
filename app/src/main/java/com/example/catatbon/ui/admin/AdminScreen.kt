@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.admin
+package com.example.catatbon.ui.admin
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement

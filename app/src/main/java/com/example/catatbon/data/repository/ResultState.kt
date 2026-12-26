@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.repository
+package com.example.catatbon.data.repository
 
 import com.example.catatbon.data.model.ApiResponse
 import com.example.catatbon.data.model.ErrorResponse

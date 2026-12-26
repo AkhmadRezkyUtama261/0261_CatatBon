@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.navigation
+package com.example.catatbon.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember

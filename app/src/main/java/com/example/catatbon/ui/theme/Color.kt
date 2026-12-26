@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.theme
+package com.example.catatbon.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

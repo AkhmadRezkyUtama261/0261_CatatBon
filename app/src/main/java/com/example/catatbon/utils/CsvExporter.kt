@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.utils
+package com.example.catatbon.utils
 
 import android.content.Context
 import android.os.Environment

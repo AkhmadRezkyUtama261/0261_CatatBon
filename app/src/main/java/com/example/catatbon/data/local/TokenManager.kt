@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.local
+package com.example.catatbon.data.local
 
 import android.content.Context
 import android.content.SharedPreferences

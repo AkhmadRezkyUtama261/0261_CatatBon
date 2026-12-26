@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.debts
+package com.example.catatbon.ui.debts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

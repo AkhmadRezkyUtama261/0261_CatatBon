@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.dashboard
+package com.example.catatbon.ui.dashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -15,9 +15,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ListAlt
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Contacts
-import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -131,7 +131,7 @@ fun DashboardScreen(
                         Text("Tambah Penghutang")
                     }
                     OutlinedButton(onClick = onNavigateToDebts, modifier = Modifier.fillMaxWidth().height(50.dp)) {
-                        Icon(Icons.Default.ListAlt, contentDescription = null)
+                        Icon(Icons.AutoMirrored.Filled.ListAlt, contentDescription = null)
                         Spacer(modifier = Modifier.padding(4.dp))
                         Text("Daftar Penghutang")
                     }

@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.contacts
+package com.example.catatbon.ui.contacts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column

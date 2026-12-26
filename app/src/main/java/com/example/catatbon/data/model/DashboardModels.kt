@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.model
+package com.example.catatbon.data.model
 
 import com.google.gson.annotations.SerializedName
 

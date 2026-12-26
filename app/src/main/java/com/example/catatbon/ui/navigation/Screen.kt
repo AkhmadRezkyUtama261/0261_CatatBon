@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.navigation
+package com.example.catatbon.ui.navigation
 
 sealed class Screen(val route: String) {
     data object Login : Screen("login")

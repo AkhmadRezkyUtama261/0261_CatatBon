@@ -1,4 +1,4 @@
-﻿# CatatBon — Aplikasi Android Manajemen Daftar Penghutang & Cicilan Pribadi
+# CatatBon — Aplikasi Android Manajemen Daftar Penghutang & Cicilan Pribadi
 
 CatatBon merupakan aplikasi Android berbasis **Kotlin Jetpack Compose (MVVM)** yang membantu pengguna mencatat daftar penghutang pribadi, memantau sisa hutang & cicilan (`Hutang Dibayar`), mendeteksi keterlambatan jatuh tempo (`lewat dari batas`), serta mengekspor laporan CSV. **Admin** memiliki akses khusus untuk memverifikasi akun baru (`PENDING` → `ACTIVE`), membekukan (`FROZEN`), mengaktifkan kembali, dan menghapus akun pengguna.
 

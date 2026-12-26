@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.data.remote
+package com.example.catatbon.data.remote
 
 import com.example.catatbon.BuildConfig
 import com.example.catatbon.data.local.TokenManager

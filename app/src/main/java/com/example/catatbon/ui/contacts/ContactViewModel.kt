@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.contacts
+package com.example.catatbon.ui.contacts
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

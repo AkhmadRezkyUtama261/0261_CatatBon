@@ -1,4 +1,4 @@
-﻿package com.example.catatbon.ui.auth
+package com.example.catatbon.ui.auth
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
