@@ -1,0 +1,83 @@
+﻿package com.example.catatbon.ui.admin
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.catatbon.data.model.UserDto
+import com.example.catatbon.data.repository.AuthRepository
+import com.example.catatbon.data.repository.CatatBonRepository
+import com.example.catatbon.data.repository.Resource
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+data class AdminUiState(
+    val isLoading: Boolean = false,
+    val users: List<UserDto> = emptyList(),
+    val searchQuery: String = "",
+    val selectedStatus: String = "ALL",
+    val errorMessage: String? = null,
+    val feedbackMessage: String? = null
+)
+
+class AdminViewModel(
+    private val repository: CatatBonRepository,
+    private val authRepository: AuthRepository
+) : ViewModel() {
+    private val _uiState = MutableStateFlow(AdminUiState())
+    val uiState: StateFlow<AdminUiState> = _uiState.asStateFlow()
+
+    fun loadUsers(
+        search: String = _uiState.value.searchQuery,
+        status: String = _uiState.value.selectedStatus
+    ) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isLoading = true, searchQuery = search, selectedStatus = status, errorMessage = null)
+            val statusParam = if (status == "ALL") null else status
+            when (val result = repository.getAdminUsers(search, statusParam)) {
+                is Resource.Success -> _uiState.value = _uiState.value.copy(isLoading = false, users = result.data)
+                is Resource.Error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun verifyUser(id: Int) = runAction { repository.verifyUser(id) }
+    fun freezeUser(id: Int) = runAction { repository.freezeUser(id) }
+    fun activateUser(id: Int) = runAction { repository.activateUser(id) }
+
+    fun deleteUser(id: Int) {
+        viewModelScope.launch {
+            when (val result = repository.deleteAdminUser(id)) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                    loadUsers()
+                }
+                is Resource.Error -> _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    private fun runAction(block: suspend () -> Resource<UserDto>) {
+        viewModelScope.launch {
+            when (val result = block()) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                    loadUsers()
+                }
+                is Resource.Error -> _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun logout(onComplete: () -> Unit) {
+        viewModelScope.launch {
+            authRepository.logout()
+            onComplete()
+        }
+    }
+
+    fun clearFeedback() { _uiState.value = _uiState.value.copy(feedbackMessage = null) }
+}
