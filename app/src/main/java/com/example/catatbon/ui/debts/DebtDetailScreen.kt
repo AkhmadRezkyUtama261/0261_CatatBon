@@ -14,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -42,8 +43,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.example.catatbon.data.model.DebtDto
 import com.example.catatbon.data.model.PaymentDto
 import com.example.catatbon.ui.components.ConfirmDeleteDialog
+import com.example.catatbon.ui.components.DatePickerField
 import com.example.catatbon.ui.components.DebtStatusBadge
 import com.example.catatbon.ui.components.EmptyStateView
 import com.example.catatbon.ui.components.ErrorView
@@ -57,7 +60,9 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
     val uiState by viewModel.detailState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var showPayDialog by remember { mutableStateOf(false) }
+    var showEditDebtDialog by remember { mutableStateOf(false) }
     var showDeleteDebtDialog by remember { mutableStateOf(false) }
+    var editingPayment by remember { mutableStateOf<PaymentDto?>(null) }
     var deletingPayment by remember { mutableStateOf<PaymentDto?>(null) }
 
     LaunchedEffect(debtId) { viewModel.loadDebtDetail(debtId) }
@@ -78,8 +83,13 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
                     }
                 },
                 actions = {
-                    IconButton(onClick = { showDeleteDebtDialog = true }) {
-                        Icon(Icons.Default.Delete, contentDescription = "Hapus Hutang", tint = MaterialTheme.colorScheme.error)
+                    if (uiState.debt != null) {
+                        IconButton(onClick = { showEditDebtDialog = true }) {
+                            Icon(Icons.Default.Edit, contentDescription = "Edit Hutang")
+                        }
+                        IconButton(onClick = { showDeleteDebtDialog = true }) {
+                            Icon(Icons.Default.Delete, contentDescription = "Hapus Hutang", tint = MaterialTheme.colorScheme.error)
+                        }
                     }
                 }
             )
@@ -143,8 +153,13 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
                                             Text("Catatan: ${payment.notes}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                         }
                                     }
-                                    IconButton(onClick = { deletingPayment = payment }) {
-                                        Icon(Icons.Default.Delete, contentDescription = "Hapus Cicilan", tint = MaterialTheme.colorScheme.error)
+                                    Row {
+                                        IconButton(onClick = { editingPayment = payment }) {
+                                            Icon(Icons.Default.Edit, contentDescription = "Edit Cicilan")
+                                        }
+                                        IconButton(onClick = { deletingPayment = payment }) {
+                                            Icon(Icons.Default.Delete, contentDescription = "Hapus Cicilan", tint = MaterialTheme.colorScheme.error)
+                                        }
                                     }
                                 }
                             }
@@ -156,10 +171,45 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
     }
 
     if (showPayDialog && uiState.debt != null) {
-        PaymentDialog(
-            maxRemaining = uiState.debt!!.remainingAmount,
+        PaymentFormDialog(
+            title = "Hutang Dibayar",
+            subtitle = "Sisa hutang saat ini: ${FormatUtils.formatRupiah(uiState.debt!!.remainingAmount)}",
+            initialAmount = "",
+            initialDate = FormatUtils.todayDateString(),
+            initialNotes = "",
+            maxAllowedAmount = uiState.debt!!.remainingAmount,
+            isSubmitting = uiState.isSubmitting,
             onDismiss = { showPayDialog = false },
             onSubmit = { amount, date, notes -> viewModel.payDebt(debtId, amount, date, notes) { showPayDialog = false } }
+        )
+    }
+
+    editingPayment?.let { payment ->
+        val debt = uiState.debt
+        val maxEditable = if (debt != null) debt.remainingAmount + payment.amountPaid else payment.amountPaid
+        PaymentFormDialog(
+            title = "Edit Pembayaran Cicilan",
+            subtitle = "Maksimal nominal yang dapat diinput: ${FormatUtils.formatRupiah(maxEditable)}",
+            initialAmount = payment.amountPaid.toLong().toString(),
+            initialDate = payment.paymentDate,
+            initialNotes = payment.notes ?: "",
+            maxAllowedAmount = maxEditable,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { editingPayment = null },
+            onSubmit = { amount, date, notes ->
+                viewModel.updatePayment(debtId, payment.id, amount, date, notes) { editingPayment = null }
+            }
+        )
+    }
+
+    if (showEditDebtDialog && uiState.debt != null) {
+        EditDebtDialog(
+            debt = uiState.debt!!,
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { showEditDebtDialog = false },
+            onSubmit = { newAmount, newDueDate ->
+                viewModel.updateDebt(debtId, newAmount, newDueDate) { showEditDebtDialog = false }
+            }
         )
     }
 
@@ -183,34 +233,87 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
 }
 
 @Composable
-private fun PaymentDialog(maxRemaining: Double, onDismiss: () -> Unit, onSubmit: (Double, String, String?) -> Unit) {
-    var amountText by remember { mutableStateOf("") }
-    var dateText by remember { mutableStateOf(FormatUtils.todayDateString()) }
-    var notesText by remember { mutableStateOf("") }
+private fun EditDebtDialog(debt: DebtDto, isSubmitting: Boolean, onDismiss: () -> Unit, onSubmit: (Double, String) -> Unit) {
+    var amountText by remember { mutableStateOf(debt.initialAmount.toLong().toString()) }
+    var dueDateText by remember { mutableStateOf(debt.dueDate) }
     var localError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Hutang Dibayar", fontWeight = FontWeight.Bold) },
+        title = { Text("Edit Data Hutang", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Sisa hutang saat ini: ${FormatUtils.formatRupiah(maxRemaining)}", style = MaterialTheme.typography.bodySmall)
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it.filter { ch -> ch.isDigit() }; localError = null },
+                    label = { Text("Nominal Hutang Awal (Rp)") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                DatePickerField(value = dueDateText, onValueChange = { dueDateText = it; localError = null }, label = "Tanggal Jatuh Tempo (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
+                if (!localError.isNullOrBlank()) Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    val amount = amountText.toDoubleOrNull()
+                    when {
+                        amount == null || amount <= 0 -> localError = "Nominal hutang awal harus lebih dari 0."
+                        dueDateText.isBlank() -> localError = "Tanggal jatuh tempo wajib diisi."
+                        else -> onSubmit(amount, dueDateText.trim())
+                    }
+                }
+            ) { Text(if (isSubmitting) "Menyimpan..." else "Simpan") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Batal") } }
+    )
+}
+
+@Composable
+private fun PaymentFormDialog(
+    title: String,
+    subtitle: String,
+    initialAmount: String,
+    initialDate: String,
+    initialNotes: String,
+    maxAllowedAmount: Double,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (Double, String, String?) -> Unit
+) {
+    var amountText by remember { mutableStateOf(initialAmount) }
+    var dateText by remember { mutableStateOf(initialDate) }
+    var notesText by remember { mutableStateOf(initialNotes) }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(title, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(subtitle, style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(value = amountText, onValueChange = { amountText = it.filter { ch -> ch.isDigit() }; localError = null }, label = { Text("Nominal Dibayar (Rp)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = dateText, onValueChange = { dateText = it }, label = { Text("Tanggal Bayar (YYYY-MM-DD)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                DatePickerField(value = dateText, onValueChange = { dateText = it; localError = null }, label = "Tanggal Bayar (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = notesText, onValueChange = { notesText = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (!localError.isNullOrBlank()) Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {
-            Button(onClick = {
-                val amount = amountText.toDoubleOrNull()
-                when {
-                    amount == null || amount <= 0 -> localError = "Nominal harus lebih dari 0."
-                    amount > maxRemaining -> localError = "Nominal melebihi sisa hutang."
-                    else -> onSubmit(amount, dateText.trim(), notesText.trim().ifBlank { null })
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    val amount = amountText.toDoubleOrNull()
+                    when {
+                        amount == null || amount <= 0 -> localError = "Nominal harus lebih dari 0."
+                        amount > maxAllowedAmount -> localError = "Nominal melebihi batas sisa hutang."
+                        else -> onSubmit(amount, dateText.trim(), notesText.trim().ifBlank { null })
+                    }
                 }
-            }) { Text("Simpan") }
+            ) { Text(if (isSubmitting) "Menyimpan..." else "Simpan") }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Batal") } }
     )
 }

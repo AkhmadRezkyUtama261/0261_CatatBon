@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
@@ -42,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.catatbon.data.model.ContactDto
 import com.example.catatbon.ui.components.ConfirmDeleteDialog
@@ -130,6 +132,7 @@ fun ContactListScreen(viewModel: ContactViewModel, onNavigateBack: () -> Unit) {
     if (showFormDialog) {
         ContactFormDialog(
             initial = editingContact,
+            isSubmitting = uiState.isSubmitting,
             onDismiss = { showFormDialog = false },
             onSave = { name, address, phone ->
                 viewModel.saveContact(editingContact?.id, name, address, phone) { showFormDialog = false }
@@ -148,7 +151,12 @@ fun ContactListScreen(viewModel: ContactViewModel, onNavigateBack: () -> Unit) {
 }
 
 @Composable
-private fun ContactFormDialog(initial: ContactDto?, onDismiss: () -> Unit, onSave: (String, String, String) -> Unit) {
+private fun ContactFormDialog(
+    initial: ContactDto?,
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSave: (String, String, String) -> Unit
+) {
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var phone by remember { mutableStateOf(initial?.phoneNumber ?: "") }
     var address by remember { mutableStateOf(initial?.address ?: "") }
@@ -159,11 +167,15 @@ private fun ContactFormDialog(initial: ContactDto?, onDismiss: () -> Unit, onSav
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Lengkap") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Nomor Telepon / WhatsApp") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Nomor Telepon / WhatsApp") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("Alamat") }, modifier = Modifier.fillMaxWidth())
             }
         },
-        confirmButton = { Button(onClick = { onSave(name, address, phone) }) { Text("Simpan") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+        confirmButton = {
+            Button(onClick = { onSave(name, address, phone) }, enabled = !isSubmitting) {
+                Text(if (isSubmitting) "Menyimpan..." else "Simpan")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Batal") } }
     )
 }

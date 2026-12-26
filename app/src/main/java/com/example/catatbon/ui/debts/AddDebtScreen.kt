@@ -19,10 +19,12 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -42,11 +44,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.catatbon.data.model.ContactDto
+import com.example.catatbon.ui.components.DatePickerField
+import com.example.catatbon.ui.components.EmptyStateView
 import com.example.catatbon.utils.FormatUtils
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AddDebtScreen(viewModel: DebtViewModel, onNavigateBack: () -> Unit) {
+fun AddDebtScreen(
+    viewModel: DebtViewModel,
+    onNavigateBack: () -> Unit,
+    onNavigateToContacts: () -> Unit = {}
+) {
     val contacts by viewModel.contacts.collectAsState()
     val listState by viewModel.listState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -87,21 +95,30 @@ fun AddDebtScreen(viewModel: DebtViewModel, onNavigateBack: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                items(contacts, key = { it.id }) { contact ->
-                    val isSelected = selectedContact?.id == contact.id
-                    Card(
-                        modifier = Modifier.fillMaxWidth().clickable { selectedContact = contact },
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
-                        )
-                    ) {
-                        Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Column {
-                                Text(contact.name, fontWeight = FontWeight.Bold)
-                                Text(contact.phoneNumber, style = MaterialTheme.typography.bodySmall)
+            if (contacts.isEmpty()) {
+                Column(modifier = Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    EmptyStateView("Kontak belum tersedia", "Tambahkan kontak terlebih dahulu sebelum mencatat hutang.")
+                    OutlinedButton(onClick = onNavigateToContacts) {
+                        Text("Buka Halaman Kontak")
+                    }
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(contacts, key = { it.id }) { contact ->
+                        val isSelected = selectedContact?.id == contact.id
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable { selectedContact = contact },
+                            colors = CardDefaults.cardColors(
+                                containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
+                            )
+                        ) {
+                            Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column {
+                                    Text(contact.name, fontWeight = FontWeight.Bold)
+                                    Text(contact.phoneNumber, style = MaterialTheme.typography.bodySmall)
+                                }
+                                if (isSelected) Icon(Icons.Default.Check, contentDescription = "Dipilih", tint = MaterialTheme.colorScheme.primary)
                             }
-                            if (isSelected) Icon(Icons.Default.Check, contentDescription = "Dipilih", tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }
@@ -115,15 +132,15 @@ fun AddDebtScreen(viewModel: DebtViewModel, onNavigateBack: () -> Unit) {
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            OutlinedTextField(
+            DatePickerField(
                 value = dueDateText,
                 onValueChange = { dueDateText = it },
-                label = { Text("Tanggal Pelunasan (YYYY-MM-DD)") },
-                singleLine = true,
+                label = "Tanggal Pelunasan (YYYY-MM-DD)",
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(4.dp))
             Button(
+                enabled = !listState.isSubmitting,
                 onClick = {
                     val contact = selectedContact
                     val nominal = nominalText.toDoubleOrNull()
@@ -134,7 +151,13 @@ fun AddDebtScreen(viewModel: DebtViewModel, onNavigateBack: () -> Unit) {
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) { Text("Simpan Penghutang") }
+            ) {
+                if (listState.isSubmitting) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                } else {
+                    Text("Simpan Penghutang")
+                }
+            }
         }
     }
 }

@@ -12,6 +12,7 @@ import kotlinx.coroutines.launch
 
 data class ContactUiState(
     val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
     val contacts: List<ContactDto> = emptyList(),
     val searchQuery: String = "",
     val errorMessage: String? = null,
@@ -39,6 +40,7 @@ class ContactViewModel(private val repository: CatatBonRepository) : ViewModel()
             return
         }
         viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSubmitting = true)
             val result = if (id == null) {
                 repository.createContact(name.trim(), address.trim(), phone.trim())
             } else {
@@ -46,11 +48,11 @@ class ContactViewModel(private val repository: CatatBonRepository) : ViewModel()
             }
             when (result) {
                 is Resource.Success -> {
-                    _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                    _uiState.value = _uiState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                     onSaved()
                     loadContacts()
                 }
-                is Resource.Error -> _uiState.value = _uiState.value.copy(feedbackMessage = result.message)
+                is Resource.Error -> _uiState.value = _uiState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                 Resource.Loading -> Unit
             }
         }

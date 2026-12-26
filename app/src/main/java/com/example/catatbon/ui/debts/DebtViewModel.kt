@@ -13,6 +13,7 @@ import kotlinx.coroutines.launch
 
 data class DebtListUiState(
     val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
     val debts: List<DebtDto> = emptyList(),
     val searchQuery: String = "",
     val selectedFilter: String = "ALL",
@@ -22,6 +23,7 @@ data class DebtListUiState(
 
 data class DebtDetailUiState(
     val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
     val debt: DebtDto? = null,
     val errorMessage: String? = null,
     val feedbackMessage: String? = null
@@ -74,13 +76,14 @@ class DebtViewModel(private val repository: CatatBonRepository) : ViewModel() {
 
     fun createDebt(contactId: Int, initialAmount: Double, dueDate: String, onSuccess: () -> Unit) {
         viewModelScope.launch {
+            _listState.value = _listState.value.copy(isSubmitting = true)
             when (val result = repository.createDebt(contactId, initialAmount, dueDate)) {
                 is Resource.Success -> {
-                    _listState.value = _listState.value.copy(feedbackMessage = result.message)
+                    _listState.value = _listState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                     onSuccess()
                     loadDebts()
                 }
-                is Resource.Error -> _listState.value = _listState.value.copy(feedbackMessage = result.message)
+                is Resource.Error -> _listState.value = _listState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                 Resource.Loading -> Unit
             }
         }
@@ -97,15 +100,53 @@ class DebtViewModel(private val repository: CatatBonRepository) : ViewModel() {
         }
     }
 
-    fun payDebt(debtId: Int, amountPaid: Double, paymentDate: String, notes: String?, onDone: () -> Unit) {
+    fun updateDebt(debtId: Int, initialAmount: Double?, dueDate: String?, onDone: () -> Unit) {
         viewModelScope.launch {
-            when (val result = repository.createPayment(debtId, amountPaid, paymentDate, notes)) {
+            _detailState.value = _detailState.value.copy(isSubmitting = true)
+            when (val result = repository.updateDebt(debtId, initialAmount, dueDate)) {
                 is Resource.Success -> {
-                    _detailState.value = _detailState.value.copy(feedbackMessage = result.message)
+                    _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                     onDone()
                     loadDebtDetail(debtId)
                 }
-                is Resource.Error -> _detailState.value = _detailState.value.copy(feedbackMessage = result.message)
+                is Resource.Error -> _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun payDebt(debtId: Int, amountPaid: Double, paymentDate: String, notes: String?, onDone: () -> Unit) {
+        viewModelScope.launch {
+            _detailState.value = _detailState.value.copy(isSubmitting = true)
+            when (val result = repository.createPayment(debtId, amountPaid, paymentDate, notes)) {
+                is Resource.Success -> {
+                    _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                    onDone()
+                    loadDebtDetail(debtId)
+                }
+                is Resource.Error -> _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun updatePayment(
+        debtId: Int,
+        paymentId: Int,
+        amountPaid: Double?,
+        paymentDate: String?,
+        notes: String?,
+        onDone: () -> Unit
+    ) {
+        viewModelScope.launch {
+            _detailState.value = _detailState.value.copy(isSubmitting = true)
+            when (val result = repository.updatePayment(paymentId, amountPaid, paymentDate, notes)) {
+                is Resource.Success -> {
+                    _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                    onDone()
+                    loadDebtDetail(debtId)
+                }
+                is Resource.Error -> _detailState.value = _detailState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                 Resource.Loading -> Unit
             }
         }
