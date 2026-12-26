@@ -12,16 +12,20 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -31,6 +35,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +47,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.example.catatbon.data.model.UserDto
 import com.example.catatbon.ui.components.ConfirmDeleteDialog
@@ -62,6 +69,7 @@ fun AdminScreen(viewModel: AdminViewModel, onLoggedOut: () -> Unit) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
     var deletingUser by remember { mutableStateOf<UserDto?>(null) }
+    var showCreateDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { viewModel.loadUsers() }
     LaunchedEffect(uiState.feedbackMessage) {
@@ -81,7 +89,12 @@ fun AdminScreen(viewModel: AdminViewModel, onLoggedOut: () -> Unit) {
                 }
             )
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        floatingActionButton = {
+            FloatingActionButton(onClick = { showCreateDialog = true }) {
+                Icon(Icons.Default.Add, contentDescription = "Tambah Pengguna")
+            }
+        }
     ) { innerPadding ->
         Column(modifier = Modifier.fillMaxSize().padding(innerPadding).padding(horizontal = 16.dp)) {
             OutlinedTextField(
@@ -137,10 +150,20 @@ fun AdminScreen(viewModel: AdminViewModel, onLoggedOut: () -> Unit) {
                             }
                         }
                     }
-                    item { Spacer(modifier = Modifier.height(24.dp)) }
+                    item { Spacer(modifier = Modifier.height(72.dp)) }
                 }
             }
         }
+    }
+
+    if (showCreateDialog) {
+        AdminCreateUserDialog(
+            isSubmitting = uiState.isSubmitting,
+            onDismiss = { showCreateDialog = false },
+            onSubmit = { name, email, password, role, status ->
+                viewModel.createUser(name, email, password, role, status) { showCreateDialog = false }
+            }
+        )
     }
 
     deletingUser?.let { user ->
@@ -151,4 +174,56 @@ fun AdminScreen(viewModel: AdminViewModel, onLoggedOut: () -> Unit) {
             onDismiss = { deletingUser = null }
         )
     }
+}
+
+@Composable
+private fun AdminCreateUserDialog(
+    isSubmitting: Boolean,
+    onDismiss: () -> Unit,
+    onSubmit: (String, String, String, String, String) -> Unit
+) {
+    var name by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var role by remember { mutableStateOf("USER") }
+    var status by remember { mutableStateOf("ACTIVE") }
+    var localError by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Tambah Akun Pengguna", fontWeight = FontWeight.Bold) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(value = name, onValueChange = { name = it; localError = null }, label = { Text("Nama Lengkap") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = email, onValueChange = { email = it; localError = null }, label = { Text("Email") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(value = password, onValueChange = { password = it; localError = null }, label = { Text("Password (min. 6 karakter)") }, visualTransformation = PasswordVisualTransformation(), singleLine = true, modifier = Modifier.fillMaxWidth())
+                Text("Role:", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = role == "USER", onClick = { role = "USER" }, label = { Text("USER") })
+                    FilterChip(selected = role == "ADMIN", onClick = { role = "ADMIN" }, label = { Text("ADMIN") })
+                }
+                Text("Status Awal:", style = MaterialTheme.typography.labelMedium)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = status == "ACTIVE", onClick = { status = "ACTIVE" }, label = { Text("ACTIVE") })
+                    FilterChip(selected = status == "PENDING", onClick = { status = "PENDING" }, label = { Text("PENDING") })
+                }
+                if (!localError.isNullOrBlank()) {
+                    Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
+            }
+        },
+        confirmButton = {
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    when {
+                        name.isBlank() || email.isBlank() -> localError = "Nama dan email wajib diisi."
+                        password.length < 6 -> localError = "Password minimal 6 karakter."
+                        else -> onSubmit(name, email, password, role, status)
+                    }
+                }
+            ) { Text(if (isSubmitting) "Menyimpan..." else "Buat Akun") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Batal") } }
+    )
 }

@@ -1,8 +1,12 @@
 package com.example.catatbon.ui.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -26,6 +30,13 @@ import com.example.catatbon.ui.debts.DebtDetailScreen
 import com.example.catatbon.ui.debts.DebtListScreen
 import com.example.catatbon.ui.debts.DebtViewModel
 
+private class SimpleViewModelFactory<T : ViewModel>(
+    private val creator: () -> T
+) : ViewModelProvider.Factory {
+    @Suppress("UNCHECKED_CAST")
+    override fun <VM : ViewModel> create(modelClass: Class<VM>): VM = creator() as VM
+}
+
 @Composable
 fun CatatBonNavHost() {
     val context = LocalContext.current
@@ -35,6 +46,14 @@ fun CatatBonNavHost() {
     val apiService = remember { RetrofitClient.create(tokenManager) }
     val authRepository = remember { AuthRepository(apiService, tokenManager) }
     val repository = remember { CatatBonRepository(apiService) }
+
+    LaunchedEffect(tokenManager) {
+        tokenManager.sessionExpiredEvents.collect {
+            navController.navigate(Screen.Login.route) {
+                popUpTo(0) { inclusive = true }
+            }
+        }
+    }
 
     val startDestination = remember {
         when {
@@ -46,7 +65,7 @@ fun CatatBonNavHost() {
 
     NavHost(navController = navController, startDestination = startDestination) {
         composable(Screen.Login.route) {
-            val vm = remember { AuthViewModel(authRepository) }
+            val vm: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
             LoginScreen(
                 viewModel = vm,
                 onLoginSuccess = { role ->
@@ -60,7 +79,7 @@ fun CatatBonNavHost() {
         }
 
         composable(Screen.Register.route) {
-            val vm = remember { AuthViewModel(authRepository) }
+            val vm: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
             RegisterScreen(
                 viewModel = vm,
                 onNavigateToLogin = { navController.popBackStack() }
@@ -68,7 +87,7 @@ fun CatatBonNavHost() {
         }
 
         composable(Screen.Dashboard.route) {
-            val vm = remember { DashboardViewModel(repository, authRepository) }
+            val vm: DashboardViewModel = viewModel(factory = SimpleViewModelFactory { DashboardViewModel(repository, authRepository) })
             DashboardScreen(
                 viewModel = vm,
                 onNavigateToContacts = { navController.navigate(Screen.Contacts.route) },
@@ -83,12 +102,12 @@ fun CatatBonNavHost() {
         }
 
         composable(Screen.Contacts.route) {
-            val vm = remember { ContactViewModel(repository) }
+            val vm: ContactViewModel = viewModel(factory = SimpleViewModelFactory { ContactViewModel(repository) })
             ContactListScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.Debts.route) {
-            val vm = remember { DebtViewModel(repository) }
+            val vm: DebtViewModel = viewModel(factory = SimpleViewModelFactory { DebtViewModel(repository) })
             DebtListScreen(
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() },
@@ -98,8 +117,12 @@ fun CatatBonNavHost() {
         }
 
         composable(Screen.AddDebt.route) {
-            val vm = remember { DebtViewModel(repository) }
-            AddDebtScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+            val vm: DebtViewModel = viewModel(factory = SimpleViewModelFactory { DebtViewModel(repository) })
+            AddDebtScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onNavigateToContacts = { navController.navigate(Screen.Contacts.route) }
+            )
         }
 
         composable(
@@ -107,12 +130,12 @@ fun CatatBonNavHost() {
             arguments = listOf(navArgument("debtId") { type = NavType.IntType })
         ) { backStackEntry ->
             val debtId = backStackEntry.arguments?.getInt("debtId") ?: 0
-            val vm = remember { DebtViewModel(repository) }
+            val vm: DebtViewModel = viewModel(factory = SimpleViewModelFactory { DebtViewModel(repository) })
             DebtDetailScreen(debtId = debtId, viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
         composable(Screen.Admin.route) {
-            val vm = remember { AdminViewModel(repository, authRepository) }
+            val vm: AdminViewModel = viewModel(factory = SimpleViewModelFactory { AdminViewModel(repository, authRepository) })
             AdminScreen(
                 viewModel = vm,
                 onLoggedOut = {

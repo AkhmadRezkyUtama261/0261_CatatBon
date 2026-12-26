@@ -2,6 +2,7 @@ package com.example.catatbon.ui.admin
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.catatbon.data.model.AdminCreateUserRequest
 import com.example.catatbon.data.model.UserDto
 import com.example.catatbon.data.repository.AuthRepository
 import com.example.catatbon.data.repository.CatatBonRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.launch
 
 data class AdminUiState(
     val isLoading: Boolean = false,
+    val isSubmitting: Boolean = false,
     val users: List<UserDto> = emptyList(),
     val searchQuery: String = "",
     val selectedStatus: String = "ALL",
@@ -37,6 +39,21 @@ class AdminViewModel(
             when (val result = repository.getAdminUsers(search, statusParam)) {
                 is Resource.Success -> _uiState.value = _uiState.value.copy(isLoading = false, users = result.data)
                 is Resource.Error -> _uiState.value = _uiState.value.copy(isLoading = false, errorMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun createUser(name: String, email: String, password: String, role: String, status: String, onDone: () -> Unit) {
+        viewModelScope.launch {
+            _uiState.value = _uiState.value.copy(isSubmitting = true)
+            when (val result = repository.createAdminUser(AdminCreateUserRequest(name.trim(), email.trim(), password, role, status))) {
+                is Resource.Success -> {
+                    _uiState.value = _uiState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                    onDone()
+                    loadUsers()
+                }
+                is Resource.Error -> _uiState.value = _uiState.value.copy(isSubmitting = false, feedbackMessage = result.message)
                 Resource.Loading -> Unit
             }
         }
