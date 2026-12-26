@@ -3,10 +3,16 @@ package com.example.catatbon.data.local
 import android.content.Context
 import android.content.SharedPreferences
 import com.example.catatbon.data.model.UserDto
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 class TokenManager(context: Context) {
     private val prefs: SharedPreferences =
         context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _sessionExpiredEvents = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sessionExpiredEvents: SharedFlow<Unit> = _sessionExpiredEvents.asSharedFlow()
 
     fun saveSession(accessToken: String, refreshToken: String, user: UserDto) {
         prefs.edit()
@@ -45,6 +51,11 @@ class TokenManager(context: Context) {
 
     fun clearSession() {
         prefs.edit().clear().apply()
+    }
+
+    fun notifySessionExpired() {
+        clearSession()
+        _sessionExpiredEvents.tryEmit(Unit)
     }
 
     companion object {
