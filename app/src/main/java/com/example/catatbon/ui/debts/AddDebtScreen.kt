@@ -98,9 +98,7 @@ fun AddDebtScreen(
             if (contacts.isEmpty()) {
                 Column(modifier = Modifier.fillMaxWidth().weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     EmptyStateView("Kontak belum tersedia", "Tambahkan kontak terlebih dahulu sebelum mencatat hutang.")
-                    OutlinedButton(onClick = onNavigateToContacts) {
-                        Text("Buka Halaman Kontak")
-                    }
+                    OutlinedButton(onClick = onNavigateToContacts) { Text("Buka Halaman Kontak") }
                 }
             } else {
                 LazyColumn(modifier = Modifier.fillMaxWidth().weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -128,26 +126,26 @@ fun AddDebtScreen(
                 value = nominalText,
                 onValueChange = { nominalText = it.filter { ch -> ch.isDigit() } },
                 label = { Text("Nominal Hutang (Rp)") },
+                supportingText = {
+                    nominalText.toDoubleOrNull()?.let { Text("Terbaca: ${FormatUtils.formatRupiah(it)}") }
+                },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            DatePickerField(
-                value = dueDateText,
-                onValueChange = { dueDateText = it },
-                label = "Tanggal Pelunasan (YYYY-MM-DD)",
-                modifier = Modifier.fillMaxWidth()
-            )
+            DatePickerField(value = dueDateText, onValueChange = { dueDateText = it }, label = "Tanggal Pelunasan (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
             Spacer(modifier = Modifier.height(4.dp))
             Button(
                 enabled = !listState.isSubmitting,
                 onClick = {
                     val contact = selectedContact
                     val nominal = nominalText.toDoubleOrNull()
+                    val date = dueDateText.trim()
                     when {
                         contact == null -> viewModel.setListFeedback("Silakan pilih kontak penghutang terlebih dahulu.")
                         nominal == null || nominal <= 0 -> viewModel.setListFeedback("Nominal hutang harus lebih dari 0.")
-                        else -> viewModel.createDebt(contact.id, nominal, dueDateText.trim()) { onNavigateBack() }
+                        !FormatUtils.isValidDateFormat(date) -> viewModel.setListFeedback("Format tanggal harus YYYY-MM-DD.")
+                        else -> viewModel.createDebt(contact.id, nominal, date) { onNavigateBack() }
                     }
                 },
                 modifier = Modifier.fillMaxWidth().height(50.dp)

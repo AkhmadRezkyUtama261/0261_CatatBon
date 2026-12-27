@@ -8,6 +8,7 @@ import java.util.TimeZone
 
 object FormatUtils {
     private val indonesiaLocale: Locale = Locale.forLanguageTag("id-ID")
+    private val dateRegex = Regex("^\\d{4}-\\d{2}-\\d{2}$")
 
     private val rupiahFormat: NumberFormat
         get() = NumberFormat.getCurrencyInstance(indonesiaLocale).apply {
@@ -28,5 +29,17 @@ object FormatUtils {
             timeZone = TimeZone.getTimeZone("UTC")
         }
         return sdf.format(Date(millis))
+    }
+
+    fun isValidDateFormat(value: String): Boolean {
+        if (!dateRegex.matches(value)) return false
+        val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US).apply {
+            isLenient = false
+        }
+        return try {
+            sdf.parse(value) != null
+        } catch (_: Exception) {
+            false
+        }
     }
 }
