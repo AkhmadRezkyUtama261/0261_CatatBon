@@ -2,7 +2,10 @@ package com.example.catatbon.ui.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -46,9 +49,11 @@ fun CatatBonNavHost() {
     val apiService = remember { RetrofitClient.create(tokenManager) }
     val authRepository = remember { AuthRepository(apiService, tokenManager) }
     val repository = remember { CatatBonRepository(apiService) }
+    var sessionExpiredNotice by remember { mutableStateOf(false) }
 
     LaunchedEffect(tokenManager) {
         tokenManager.sessionExpiredEvents.collect {
+            sessionExpiredNotice = true
             navController.navigate(Screen.Login.route) {
                 popUpTo(0) { inclusive = true }
             }
@@ -68,6 +73,8 @@ fun CatatBonNavHost() {
             val vm: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
             LoginScreen(
                 viewModel = vm,
+                sessionExpiredNotice = sessionExpiredNotice,
+                onConsumeSessionNotice = { sessionExpiredNotice = false },
                 onLoginSuccess = { role ->
                     val target = if (role.equals("ADMIN", ignoreCase = true)) Screen.Admin.route else Screen.Dashboard.route
                     navController.navigate(target) {
@@ -80,10 +87,7 @@ fun CatatBonNavHost() {
 
         composable(Screen.Register.route) {
             val vm: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
-            RegisterScreen(
-                viewModel = vm,
-                onNavigateToLogin = { navController.popBackStack() }
-            )
+            RegisterScreen(viewModel = vm, onNavigateToLogin = { navController.popBackStack() })
         }
 
         composable(Screen.Dashboard.route) {
@@ -93,11 +97,7 @@ fun CatatBonNavHost() {
                 onNavigateToContacts = { navController.navigate(Screen.Contacts.route) },
                 onNavigateToDebts = { navController.navigate(Screen.Debts.route) },
                 onNavigateToAddDebt = { navController.navigate(Screen.AddDebt.route) },
-                onLoggedOut = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
+                onLoggedOut = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } }
             )
         }
 
@@ -138,11 +138,7 @@ fun CatatBonNavHost() {
             val vm: AdminViewModel = viewModel(factory = SimpleViewModelFactory { AdminViewModel(repository, authRepository) })
             AdminScreen(
                 viewModel = vm,
-                onLoggedOut = {
-                    navController.navigate(Screen.Login.route) {
-                        popUpTo(0) { inclusive = true }
-                    }
-                }
+                onLoggedOut = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } }
             )
         }
     }
