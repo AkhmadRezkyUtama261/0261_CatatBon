@@ -1,6 +1,7 @@
 package com.example.catatbon.data.remote
 
 import com.example.catatbon.data.model.AdminCreateUserRequest
+import com.example.catatbon.data.model.AdminUpdateUserRequest
 import com.example.catatbon.data.model.ApiResponse
 import com.example.catatbon.data.model.ContactDto
 import com.example.catatbon.data.model.ContactRequest
@@ -122,6 +123,12 @@ interface CatatBonApiService {
 
     @POST("admin/users")
     suspend fun createAdminUser(@Body request: AdminCreateUserRequest): Response<ApiResponse<UserDto>>
+
+    @PUT("admin/users/{id}")
+    suspend fun updateAdminUser(
+        @Path("id") id: Int,
+        @Body request: AdminUpdateUserRequest
+    ): Response<ApiResponse<UserDto>>
 
     @PATCH("admin/users/{id}/verify")
     suspend fun verifyUser(@Path("id") id: Int): Response<ApiResponse<UserDto>>

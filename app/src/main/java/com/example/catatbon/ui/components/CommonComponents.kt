@@ -174,7 +174,15 @@ fun DatePickerField(
 }
 
 @Composable
-fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun ConfirmActionDialog(
+    title: String,
+    message: String,
+    confirmText: String = "Ya",
+    dismissText: String = "Tidak",
+    isDestructive: Boolean = false,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title, fontWeight = FontWeight.Bold) },
@@ -182,9 +190,26 @@ fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, o
         confirmButton = {
             Button(
                 onClick = onConfirm,
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
-            ) { Text("Hapus") }
+                colors = if (isDestructive) {
+                    ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
+                } else {
+                    ButtonDefaults.buttonColors()
+                }
+            ) { Text(confirmText) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Batal") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissText) } }
+    )
+}
+
+@Composable
+fun ConfirmDeleteDialog(title: String, message: String, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    ConfirmActionDialog(
+        title = title,
+        message = message,
+        confirmText = "Ya",
+        dismissText = "Tidak",
+        isDestructive = true,
+        onConfirm = onConfirm,
+        onDismiss = onDismiss
     )
 }

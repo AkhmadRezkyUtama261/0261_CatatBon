@@ -1,6 +1,7 @@
 package com.example.catatbon.data.repository
 
 import com.example.catatbon.data.model.AdminCreateUserRequest
+import com.example.catatbon.data.model.AdminUpdateUserRequest
 import com.example.catatbon.data.model.ContactDto
 import com.example.catatbon.data.model.ContactRequest
 import com.example.catatbon.data.model.CreateDebtRequest
@@ -106,6 +107,9 @@ class CatatBonRepository(private val api: CatatBonApiService) {
 
     suspend fun createAdminUser(request: AdminCreateUserRequest): Resource<UserDto> =
         SafeApiCaller.execute { api.createAdminUser(request) }
+
+    suspend fun updateAdminUser(id: Int, request: AdminUpdateUserRequest): Resource<UserDto> =
+        SafeApiCaller.execute { api.updateAdminUser(id, request) }
 
     suspend fun verifyUser(id: Int): Resource<UserDto> =
         SafeApiCaller.execute { api.verifyUser(id) }

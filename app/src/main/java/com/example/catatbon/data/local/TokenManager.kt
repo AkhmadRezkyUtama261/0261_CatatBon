@@ -23,6 +23,18 @@ class TokenManager(context: Context) {
             .putString(KEY_USER_EMAIL, user.email)
             .putString(KEY_USER_ROLE, user.role)
             .putString(KEY_USER_STATUS, user.status)
+            .putString(KEY_USER_CREATED_AT, user.createdAt ?: "")
+            .apply()
+    }
+
+    fun updateUserProfile(user: UserDto) {
+        prefs.edit()
+            .putInt(KEY_USER_ID, user.id)
+            .putString(KEY_USER_NAME, user.name)
+            .putString(KEY_USER_EMAIL, user.email)
+            .putString(KEY_USER_ROLE, user.role)
+            .putString(KEY_USER_STATUS, user.status)
+            .putString(KEY_USER_CREATED_AT, user.createdAt ?: "")
             .apply()
     }
 
@@ -42,6 +54,10 @@ class TokenManager(context: Context) {
     fun getUserEmail(): String = prefs.getString(KEY_USER_EMAIL, "") ?: ""
 
     fun getUserRole(): String = prefs.getString(KEY_USER_ROLE, "USER") ?: "USER"
+
+    fun getUserStatus(): String = prefs.getString(KEY_USER_STATUS, "ACTIVE") ?: "ACTIVE"
+
+    fun getUserCreatedAt(): String = prefs.getString(KEY_USER_CREATED_AT, "") ?: ""
 
     fun getUserId(): Int = prefs.getInt(KEY_USER_ID, -1)
 
@@ -67,5 +83,6 @@ class TokenManager(context: Context) {
         private const val KEY_USER_EMAIL = "user_email"
         private const val KEY_USER_ROLE = "user_role"
         private const val KEY_USER_STATUS = "user_status"
+        private const val KEY_USER_CREATED_AT = "user_created_at"
     }
 }
