@@ -32,6 +32,10 @@ import com.example.catatbon.ui.debts.AddDebtScreen
 import com.example.catatbon.ui.debts.DebtDetailScreen
 import com.example.catatbon.ui.debts.DebtListScreen
 import com.example.catatbon.ui.debts.DebtViewModel
+import com.example.catatbon.ui.profile.ProfileScreen
+import com.example.catatbon.ui.profile.ProfileViewModel
+import com.example.catatbon.ui.reports.CsvReportScreen
+import com.example.catatbon.ui.reports.CsvReportViewModel
 
 private class SimpleViewModelFactory<T : ViewModel>(
     private val creator: () -> T
@@ -50,6 +54,7 @@ fun CatatBonNavHost() {
     val authRepository = remember { AuthRepository(apiService, tokenManager) }
     val repository = remember { CatatBonRepository(apiService) }
     var sessionExpiredNotice by remember { mutableStateOf(false) }
+    var registrationSuccessMessage by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(tokenManager) {
         tokenManager.sessionExpiredEvents.collect {
@@ -75,6 +80,8 @@ fun CatatBonNavHost() {
                 viewModel = vm,
                 sessionExpiredNotice = sessionExpiredNotice,
                 onConsumeSessionNotice = { sessionExpiredNotice = false },
+                registrationSuccessMessage = registrationSuccessMessage,
+                onConsumeRegistrationNotice = { registrationSuccessMessage = null },
                 onLoginSuccess = { role ->
                     val target = if (role.equals("ADMIN", ignoreCase = true)) Screen.Admin.route else Screen.Dashboard.route
                     navController.navigate(target) {
@@ -87,7 +94,14 @@ fun CatatBonNavHost() {
 
         composable(Screen.Register.route) {
             val vm: AuthViewModel = viewModel(factory = SimpleViewModelFactory { AuthViewModel(authRepository) })
-            RegisterScreen(viewModel = vm, onNavigateToLogin = { navController.popBackStack() })
+            RegisterScreen(
+                viewModel = vm,
+                onRegisterSuccess = { msg ->
+                    registrationSuccessMessage = msg
+                    navController.popBackStack()
+                },
+                onNavigateToLogin = { navController.popBackStack() }
+            )
         }
 
         composable(Screen.Dashboard.route) {
@@ -97,6 +111,8 @@ fun CatatBonNavHost() {
                 onNavigateToContacts = { navController.navigate(Screen.Contacts.route) },
                 onNavigateToDebts = { navController.navigate(Screen.Debts.route) },
                 onNavigateToAddDebt = { navController.navigate(Screen.AddDebt.route) },
+                onNavigateToCsvReports = { navController.navigate(Screen.CsvReports.route) },
+                onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
                 onLoggedOut = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } }
             )
         }
@@ -112,7 +128,8 @@ fun CatatBonNavHost() {
                 viewModel = vm,
                 onNavigateBack = { navController.popBackStack() },
                 onNavigateToAddDebt = { navController.navigate(Screen.AddDebt.route) },
-                onNavigateToDetail = { id -> navController.navigate(Screen.DebtDetail.createRoute(id)) }
+                onNavigateToDetail = { id -> navController.navigate(Screen.DebtDetail.createRoute(id)) },
+                onNavigateToCsvReports = { navController.navigate(Screen.CsvReports.route) }
             )
         }
 
@@ -134,10 +151,25 @@ fun CatatBonNavHost() {
             DebtDetailScreen(debtId = debtId, viewModel = vm, onNavigateBack = { navController.popBackStack() })
         }
 
+        composable(Screen.CsvReports.route) {
+            val vm: CsvReportViewModel = viewModel(factory = SimpleViewModelFactory { CsvReportViewModel(repository) })
+            CsvReportScreen(viewModel = vm, onNavigateBack = { navController.popBackStack() })
+        }
+
+        composable(Screen.Profile.route) {
+            val vm: ProfileViewModel = viewModel(factory = SimpleViewModelFactory { ProfileViewModel(authRepository) })
+            ProfileScreen(
+                viewModel = vm,
+                onNavigateBack = { navController.popBackStack() },
+                onLoggedOut = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } }
+            )
+        }
+
         composable(Screen.Admin.route) {
             val vm: AdminViewModel = viewModel(factory = SimpleViewModelFactory { AdminViewModel(repository, authRepository) })
             AdminScreen(
                 viewModel = vm,
+                onNavigateToProfile = { navController.navigate(Screen.Profile.route) },
                 onLoggedOut = { navController.navigate(Screen.Login.route) { popUpTo(0) { inclusive = true } } }
             )
         }

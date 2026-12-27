@@ -10,5 +10,7 @@ sealed class Screen(val route: String) {
     data object DebtDetail : Screen("debt_detail/{debtId}") {
         fun createRoute(debtId: Int) = "debt_detail/$debtId"
     }
+    data object CsvReports : Screen("csv_reports")
+    data object Profile : Screen("profile")
     data object Admin : Screen("admin")
 }
