@@ -114,6 +114,13 @@ fun DashboardScreen(
                         )
                     }
 
+                    SummaryCard(
+                        title = "Total Piutang Tercatat (${summary.totalDebtsCount} Transaksi)",
+                        value = FormatUtils.formatRupiah(summary.totalInitialDebt),
+                        subtitle = "Tanggal pembaruan: ${summary.asOfDate.ifBlank { FormatUtils.todayDateString() }}",
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
                     Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Ringkasan Grafik Status Hutang", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
