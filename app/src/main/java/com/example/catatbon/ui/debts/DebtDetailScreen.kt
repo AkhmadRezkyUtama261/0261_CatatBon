@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -23,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
@@ -40,6 +42,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -102,6 +105,10 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
             uiState.debt != null -> {
                 val debt = uiState.debt!!
                 val payments = debt.payments.orEmpty()
+                val paidAmount = (debt.initialAmount - debt.remainingAmount).coerceAtLeast(0.0)
+                val progress = if (debt.initialAmount > 0) (paidAmount / debt.initialAmount).toFloat().coerceIn(0f, 1f) else 0f
+                val progressPct = (progress * 100).toInt()
+
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -117,7 +124,17 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
                                 Text("Alamat: ${debt.contact?.address ?: "-"}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 Spacer(modifier = Modifier.height(6.dp))
                                 Text("Hutang Awal: ${FormatUtils.formatRupiah(debt.initialAmount)}", style = MaterialTheme.typography.bodyMedium)
+                                Text("Sudah Dibayar: ${FormatUtils.formatRupiah(paidAmount)}", style = MaterialTheme.typography.bodyMedium)
                                 Text("Sisa Hutang: ${FormatUtils.formatRupiah(debt.remainingAmount)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                                Spacer(modifier = Modifier.height(4.dp))
+                                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                    Text("Progres Pelunasan", style = MaterialTheme.typography.labelSmall)
+                                    Text("$progressPct%", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                                }
+                                LinearProgressIndicator(
+                                    progress = { progress },
+                                    modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp))
+                                )
                                 Text("Jatuh Tempo: ${debt.dueDate}", style = MaterialTheme.typography.bodySmall)
                                 if (debt.isOverdue) OverdueBadge(debt.overdueLabel ?: "Lewat dari batas")
                             }
@@ -247,6 +264,9 @@ private fun EditDebtDialog(debt: DebtDto, isSubmitting: Boolean, onDismiss: () -
                     value = amountText,
                     onValueChange = { amountText = it.filter { ch -> ch.isDigit() }; localError = null },
                     label = { Text("Nominal Hutang Awal (Rp)") },
+                    supportingText = {
+                        amountText.toDoubleOrNull()?.let { Text("Terbaca: ${FormatUtils.formatRupiah(it)}") }
+                    },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -260,10 +280,11 @@ private fun EditDebtDialog(debt: DebtDto, isSubmitting: Boolean, onDismiss: () -
                 enabled = !isSubmitting,
                 onClick = {
                     val amount = amountText.toDoubleOrNull()
+                    val date = dueDateText.trim()
                     when {
                         amount == null || amount <= 0 -> localError = "Nominal hutang awal harus lebih dari 0."
-                        dueDateText.isBlank() -> localError = "Tanggal jatuh tempo wajib diisi."
-                        else -> onSubmit(amount, dueDateText.trim())
+                        !FormatUtils.isValidDateFormat(date) -> localError = "Format tanggal harus YYYY-MM-DD."
+                        else -> onSubmit(amount, date)
                     }
                 }
             ) { Text(if (isSubmitting) "Menyimpan..." else "Simpan") }
@@ -295,7 +316,17 @@ private fun PaymentFormDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(value = amountText, onValueChange = { amountText = it.filter { ch -> ch.isDigit() }; localError = null }, label = { Text("Nominal Dibayar (Rp)") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), singleLine = true, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = amountText,
+                    onValueChange = { amountText = it.filter { ch -> ch.isDigit() }; localError = null },
+                    label = { Text("Nominal Dibayar (Rp)") },
+                    supportingText = {
+                        amountText.toDoubleOrNull()?.let { Text("Terbaca: ${FormatUtils.formatRupiah(it)}") }
+                    },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
                 DatePickerField(value = dateText, onValueChange = { dateText = it; localError = null }, label = "Tanggal Bayar (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(value = notesText, onValueChange = { notesText = it }, label = { Text("Catatan (opsional)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
                 if (!localError.isNullOrBlank()) Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
@@ -306,10 +337,12 @@ private fun PaymentFormDialog(
                 enabled = !isSubmitting,
                 onClick = {
                     val amount = amountText.toDoubleOrNull()
+                    val date = dateText.trim()
                     when {
                         amount == null || amount <= 0 -> localError = "Nominal harus lebih dari 0."
                         amount > maxAllowedAmount -> localError = "Nominal melebihi batas sisa hutang."
-                        else -> onSubmit(amount, dateText.trim(), notesText.trim().ifBlank { null })
+                        !FormatUtils.isValidDateFormat(date) -> localError = "Format tanggal harus YYYY-MM-DD."
+                        else -> onSubmit(amount, date, notesText.trim().ifBlank { null })
                     }
                 }
             ) { Text(if (isSubmitting) "Menyimpan..." else "Simpan") }
