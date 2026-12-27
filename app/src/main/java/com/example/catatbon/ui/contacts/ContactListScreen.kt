@@ -98,7 +98,10 @@ fun ContactListScreen(viewModel: ContactViewModel, onNavigateBack: () -> Unit) {
             when {
                 uiState.isLoading -> LoadingView()
                 !uiState.errorMessage.isNullOrBlank() -> ErrorView(uiState.errorMessage!!, { viewModel.loadContacts() })
-                uiState.contacts.isEmpty() -> EmptyStateView("Belum ada kontak penghutang", "Tekan tombol + untuk menambahkan kontak baru.")
+                uiState.contacts.isEmpty() -> EmptyStateView(
+                    if (uiState.searchQuery.isBlank()) "Belum ada kontak tersimpan" else "Kontak tidak ditemukan",
+                    "Tekan tombol + untuk menambahkan kontak baru."
+                )
                 else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxSize()) {
                     items(uiState.contacts, key = { it.id }) { contact ->
                         Card(modifier = Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
@@ -160,21 +163,53 @@ private fun ContactFormDialog(
     var name by remember { mutableStateOf(initial?.name ?: "") }
     var phone by remember { mutableStateOf(initial?.phoneNumber ?: "") }
     var address by remember { mutableStateOf(initial?.address ?: "") }
+    var localError by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(if (initial == null) "Tambah Kontak" else "Edit Kontak", fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Nama Lengkap") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = phone, onValueChange = { phone = it }, label = { Text("Nomor Telepon / WhatsApp") }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone), singleLine = true, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(value = address, onValueChange = { address = it }, label = { Text("Alamat") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it; localError = null },
+                    label = { Text("Nama Lengkap") },
+                    isError = localError != null && name.isBlank(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = phone,
+                    onValueChange = { phone = it; localError = null },
+                    label = { Text("Nomor Telepon / WhatsApp") },
+                    isError = localError != null && phone.isBlank(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = address,
+                    onValueChange = { address = it; localError = null },
+                    label = { Text("Alamat") },
+                    isError = localError != null && address.isBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                )
+                if (!localError.isNullOrBlank()) {
+                    Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                }
             }
         },
         confirmButton = {
-            Button(onClick = { onSave(name, address, phone) }, enabled = !isSubmitting) {
-                Text(if (isSubmitting) "Menyimpan..." else "Simpan")
-            }
+            Button(
+                enabled = !isSubmitting,
+                onClick = {
+                    if (name.isBlank() || phone.isBlank() || address.isBlank()) {
+                        localError = "Nama, nomor telepon, dan alamat wajib diisi."
+                    } else {
+                        onSave(name, address, phone)
+                    }
+                }
+            ) { Text(if (isSubmitting) "Menyimpan..." else "Simpan") }
         },
         dismissButton = { TextButton(onClick = onDismiss, enabled = !isSubmitting) { Text("Batal") } }
     )

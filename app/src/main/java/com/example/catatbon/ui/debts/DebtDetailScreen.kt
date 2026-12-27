@@ -17,6 +17,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -67,6 +68,7 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
     var showDeleteDebtDialog by remember { mutableStateOf(false) }
     var editingPayment by remember { mutableStateOf<PaymentDto?>(null) }
     var deletingPayment by remember { mutableStateOf<PaymentDto?>(null) }
+    var paymentSearch by remember { mutableStateOf("") }
 
     LaunchedEffect(debtId) { viewModel.loadDebtDetail(debtId) }
     LaunchedEffect(uiState.feedbackMessage) {
@@ -151,12 +153,42 @@ fun DebtDetailScreen(debtId: Int, viewModel: DebtViewModel, onNavigateBack: () -
                         }
                     }
 
-                    item { Text("Riwayat Pembayaran Cicilan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Text("Riwayat Pembayaran Cicilan", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                            if (payments.isNotEmpty()) {
+                                OutlinedTextField(
+                                    value = paymentSearch,
+                                    onValueChange = { paymentSearch = it },
+                                    label = { Text("Cari riwayat cicilan (catatan / tanggal / nominal)...") },
+                                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                                    singleLine = true,
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
 
-                    if (payments.isEmpty()) {
-                        item { EmptyStateView("Belum ada pembayaran", "Tekan tombol 'Hutang Dibayar' untuk mencatat cicilan.") }
+                    val filteredPayments = if (paymentSearch.isBlank()) {
+                        payments
                     } else {
-                        items(payments, key = { it.id }) { payment ->
+                        val q = paymentSearch.trim().lowercase()
+                        payments.filter {
+                            (it.notes ?: "").lowercase().contains(q) ||
+                                it.paymentDate.contains(q) ||
+                                it.amountPaid.toLong().toString().contains(q)
+                        }
+                    }
+
+                    if (filteredPayments.isEmpty()) {
+                        item {
+                            EmptyStateView(
+                                "Belum ada riwayat pembayaran cicilan",
+                                if (paymentSearch.isBlank()) "Tekan tombol 'Hutang Dibayar' untuk mencatat cicilan." else "Tidak ada cicilan yang cocok dengan pencarian Anda."
+                            )
+                        }
+                    } else {
+                        items(filteredPayments, key = { it.id }) { payment ->
                             Card(modifier = Modifier.fillMaxWidth()) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth().padding(14.dp),

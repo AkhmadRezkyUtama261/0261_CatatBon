@@ -38,12 +38,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
+import com.example.catatbon.ui.theme.GreenPaid
+import com.example.catatbon.ui.theme.GreenPaidContainer
 
 @Composable
 fun LoginScreen(
     viewModel: AuthViewModel,
     sessionExpiredNotice: Boolean = false,
     onConsumeSessionNotice: () -> Unit = {},
+    registrationSuccessMessage: String? = null,
+    onConsumeRegistrationNotice: () -> Unit = {},
     onLoginSuccess: (String) -> Unit,
     onNavigateToRegister: () -> Unit
 ) {
@@ -51,11 +55,19 @@ fun LoginScreen(
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+    var infoBanner by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(sessionExpiredNotice) {
         if (sessionExpiredNotice) {
             viewModel.showInfoError("Sesi login Anda berakhir. Silakan masuk kembali.")
             onConsumeSessionNotice()
+        }
+    }
+
+    LaunchedEffect(registrationSuccessMessage) {
+        if (!registrationSuccessMessage.isNullOrBlank()) {
+            infoBanner = registrationSuccessMessage
+            onConsumeRegistrationNotice()
         }
     }
 
@@ -76,11 +88,21 @@ fun LoginScreen(
             Text("CatatBon", style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Spacer(modifier = Modifier.height(6.dp))
             Text("Pencatatan Daftar Penghutang & Cicilan Pribadi", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.height(32.dp))
+            Spacer(modifier = Modifier.height(24.dp))
+
+            if (!infoBanner.isNullOrBlank()) {
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = GreenPaidContainer),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(infoBanner!!, color = GreenPaid, modifier = Modifier.padding(12.dp))
+                }
+                Spacer(modifier = Modifier.height(12.dp))
+            }
 
             OutlinedTextField(
                 value = email,
-                onValueChange = { email = it; viewModel.clearMessages() },
+                onValueChange = { email = it; viewModel.clearMessages(); infoBanner = null },
                 label = { Text("Email") },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
@@ -90,7 +112,7 @@ fun LoginScreen(
 
             OutlinedTextField(
                 value = password,
-                onValueChange = { password = it; viewModel.clearMessages() },
+                onValueChange = { password = it; viewModel.clearMessages(); infoBanner = null },
                 label = { Text("Password") },
                 singleLine = true,
                 visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
@@ -131,7 +153,7 @@ fun LoginScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
             TextButton(onClick = onNavigateToRegister) {
-                Text("Belum punya akun? Daftar di sini")
+                Text("Belum punya akun? Daftar")
             }
         }
     }

@@ -25,6 +25,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -37,12 +38,11 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.catatbon.ui.theme.GreenPaid
-import com.example.catatbon.ui.theme.GreenPaidContainer
 
 @Composable
 fun RegisterScreen(
     viewModel: AuthViewModel,
+    onRegisterSuccess: (String) -> Unit = {},
     onNavigateToLogin: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -51,6 +51,13 @@ fun RegisterScreen(
     var password by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
     var showPassword by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uiState.successMessage) {
+        uiState.successMessage?.let { msg ->
+            viewModel.clearMessages()
+            onRegisterSuccess(msg)
+        }
+    }
 
     Scaffold { innerPadding ->
         Column(
@@ -106,13 +113,6 @@ fun RegisterScreen(
                 }
             }
 
-            if (!uiState.successMessage.isNullOrBlank()) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Card(colors = CardDefaults.cardColors(containerColor = GreenPaidContainer), modifier = Modifier.fillMaxWidth()) {
-                    Text(uiState.successMessage!!, color = GreenPaid, modifier = Modifier.padding(12.dp))
-                }
-            }
-
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = {
@@ -127,12 +127,12 @@ fun RegisterScreen(
                 if (uiState.isLoading) {
                     CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
                 } else {
-                    Text("Daftar")
+                    Text("Daftar Sekarang")
                 }
             }
 
             Spacer(modifier = Modifier.height(12.dp))
-            TextButton(onClick = onNavigateToLogin) { Text("Sudah punya akun? Masuk") }
+            TextButton(onClick = onNavigateToLogin) { Text("Batal / Kembali ke Login") }
         }
     }
 }

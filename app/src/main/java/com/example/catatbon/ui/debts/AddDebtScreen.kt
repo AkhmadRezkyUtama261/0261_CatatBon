@@ -63,6 +63,7 @@ fun AddDebtScreen(
     var selectedContact by remember { mutableStateOf<ContactDto?>(null) }
     var nominalText by remember { mutableStateOf("") }
     var dueDateText by remember { mutableStateOf(FormatUtils.todayDateString()) }
+    var localError by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) { viewModel.loadContactsForPicker() }
     LaunchedEffect(listState.feedbackMessage) {
@@ -105,7 +106,7 @@ fun AddDebtScreen(
                     items(contacts, key = { it.id }) { contact ->
                         val isSelected = selectedContact?.id == contact.id
                         Card(
-                            modifier = Modifier.fillMaxWidth().clickable { selectedContact = contact },
+                            modifier = Modifier.fillMaxWidth().clickable { selectedContact = contact; localError = null },
                             colors = CardDefaults.cardColors(
                                 containerColor = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface
                             )
@@ -124,7 +125,7 @@ fun AddDebtScreen(
             Text("2. Detail Nominal & Jatuh Tempo", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
             OutlinedTextField(
                 value = nominalText,
-                onValueChange = { nominalText = it.filter { ch -> ch.isDigit() } },
+                onValueChange = { nominalText = it.filter { ch -> ch.isDigit() }; localError = null },
                 label = { Text("Nominal Hutang (Rp)") },
                 supportingText = {
                     nominalText.toDoubleOrNull()?.let { Text("Terbaca: ${FormatUtils.formatRupiah(it)}") }
@@ -133,27 +134,39 @@ fun AddDebtScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth()
             )
-            DatePickerField(value = dueDateText, onValueChange = { dueDateText = it }, label = "Tanggal Pelunasan (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
+            DatePickerField(value = dueDateText, onValueChange = { dueDateText = it; localError = null }, label = "Tanggal Pelunasan (YYYY-MM-DD)", modifier = Modifier.fillMaxWidth())
+
+            if (!localError.isNullOrBlank()) {
+                Text(localError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+            }
+
             Spacer(modifier = Modifier.height(4.dp))
-            Button(
-                enabled = !listState.isSubmitting,
-                onClick = {
-                    val contact = selectedContact
-                    val nominal = nominalText.toDoubleOrNull()
-                    val date = dueDateText.trim()
-                    when {
-                        contact == null -> viewModel.setListFeedback("Silakan pilih kontak penghutang terlebih dahulu.")
-                        nominal == null || nominal <= 0 -> viewModel.setListFeedback("Nominal hutang harus lebih dari 0.")
-                        !FormatUtils.isValidDateFormat(date) -> viewModel.setListFeedback("Format tanggal harus YYYY-MM-DD.")
-                        else -> viewModel.createDebt(contact.id, nominal, date) { onNavigateBack() }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    enabled = !listState.isSubmitting,
+                    onClick = onNavigateBack,
+                    modifier = Modifier.weight(1f).height(50.dp)
+                ) { Text("Batal") }
+                Button(
+                    enabled = !listState.isSubmitting,
+                    onClick = {
+                        val contact = selectedContact
+                        val nominal = nominalText.toDoubleOrNull()
+                        val date = dueDateText.trim()
+                        when {
+                            contact == null -> localError = "Silakan pilih kontak penghutang terlebih dahulu."
+                            nominal == null || nominal <= 0 -> localError = "Nominal hutang harus lebih dari 0."
+                            !FormatUtils.isValidDateFormat(date) -> localError = "Format tanggal harus YYYY-MM-DD."
+                            else -> viewModel.createDebt(contact.id, nominal, date) { onNavigateBack() }
+                        }
+                    },
+                    modifier = Modifier.weight(1f).height(50.dp)
+                ) {
+                    if (listState.isSubmitting) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                    } else {
+                        Text("Submit")
                     }
-                },
-                modifier = Modifier.fillMaxWidth().height(50.dp)
-            ) {
-                if (listState.isSubmitting) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
-                } else {
-                    Text("Simpan Penghutang")
                 }
             }
         }

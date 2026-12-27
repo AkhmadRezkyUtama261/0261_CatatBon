@@ -178,6 +178,35 @@ class DebtViewModel(private val repository: CatatBonRepository) : ViewModel() {
         }
     }
 
+
+    fun updateDebtFromList(debtId: Int, initialAmount: Double?, dueDate: String?, onDone: () -> Unit) {
+        viewModelScope.launch {
+            _listState.value = _listState.value.copy(isSubmitting = true)
+            when (val result = repository.updateDebt(debtId, initialAmount, dueDate)) {
+                is Resource.Success -> {
+                    _listState.value = _listState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                    onDone()
+                    loadDebts()
+                }
+                is Resource.Error -> _listState.value = _listState.value.copy(isSubmitting = false, feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
+    fun deleteDebtFromList(debtId: Int) {
+        viewModelScope.launch {
+            when (val result = repository.deleteDebt(debtId)) {
+                is Resource.Success -> {
+                    _listState.value = _listState.value.copy(feedbackMessage = result.message)
+                    loadDebts()
+                }
+                is Resource.Error -> _listState.value = _listState.value.copy(feedbackMessage = result.message)
+                Resource.Loading -> Unit
+            }
+        }
+    }
+
     fun setListFeedback(message: String) { _listState.value = _listState.value.copy(feedbackMessage = message) }
     fun clearListFeedback() { _listState.value = _listState.value.copy(feedbackMessage = null) }
     fun clearDetailFeedback() { _detailState.value = _detailState.value.copy(feedbackMessage = null) }
