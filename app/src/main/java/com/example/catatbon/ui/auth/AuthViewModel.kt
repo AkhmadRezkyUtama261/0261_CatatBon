@@ -1,5 +1,6 @@
 package com.example.catatbon.ui.auth
 
+import android.util.Patterns
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.catatbon.data.repository.AuthRepository
@@ -21,13 +22,18 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
 
     fun login(email: String, password: String) {
-        if (email.isBlank() || password.isBlank()) {
+        val trimmedEmail = email.trim()
+        if (trimmedEmail.isBlank() || password.isBlank()) {
             _uiState.value = AuthUiState(errorMessage = "Email dan password wajib diisi.")
+            return
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+            _uiState.value = AuthUiState(errorMessage = "Format email tidak valid.")
             return
         }
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
-            when (val result = authRepository.login(email.trim(), password)) {
+            when (val result = authRepository.login(trimmedEmail, password)) {
                 is Resource.Success -> {
                     _uiState.value = AuthUiState(
                         isLoading = false,
@@ -43,9 +49,21 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
     }
 
-    fun register(name: String, email: String, password: String, confirmPassword: String) {
-        if (name.isBlank() || email.isBlank() || password.isBlank()) {
+    fun register(
+        name: String,
+        email: String,
+        password: String,
+        confirmPassword: String,
+        onSuccessClear: () -> Unit = {}
+    ) {
+        val trimmedName = name.trim()
+        val trimmedEmail = email.trim()
+        if (trimmedName.isBlank() || trimmedEmail.isBlank() || password.isBlank()) {
             _uiState.value = AuthUiState(errorMessage = "Semua kolom wajib diisi.")
+            return
+        }
+        if (!Patterns.EMAIL_ADDRESS.matcher(trimmedEmail).matches()) {
+            _uiState.value = AuthUiState(errorMessage = "Format email tidak valid.")
             return
         }
         if (password.length < 6) {
@@ -58,8 +76,9 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
         }
         viewModelScope.launch {
             _uiState.value = AuthUiState(isLoading = true)
-            when (val result = authRepository.register(name.trim(), email.trim(), password, confirmPassword)) {
+            when (val result = authRepository.register(trimmedName, trimmedEmail, password, confirmPassword)) {
                 is Resource.Success -> {
+                    onSuccessClear()
                     _uiState.value = AuthUiState(
                         isLoading = false,
                         successMessage = result.message.ifBlank {
@@ -73,6 +92,10 @@ class AuthViewModel(private val authRepository: AuthRepository) : ViewModel() {
                 Resource.Loading -> Unit
             }
         }
+    }
+
+    fun showInfoError(message: String) {
+        _uiState.value = _uiState.value.copy(errorMessage = message)
     }
 
     fun clearMessages() {
